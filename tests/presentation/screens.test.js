@@ -5,7 +5,10 @@
 //    selected one has a highlight box (HIGHLIGHT_COLOR) behind its text, and
 //    is the only one that does;
 //  - the start screen fills the canvas with a dark background and shows the
-//    game's name above its menu;
+//    game's name above its menu; the name and the menu hint have a dark
+//    outline (like the HUD's text) so they read over the background art;
+//  - every menu option's box has a border (BUTTON_BORDER_COLOR), so it reads
+//    as a button whether or not it is selected;
 //  - the start screen's background image (display.json "startBackground"),
 //    when loaded, covers the whole canvas over the dark background, keeping
 //    its proportions and centred, so its edges may be cut off (coverFit);
@@ -27,8 +30,9 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   drawStartScreen, drawLevelComplete, drawThanks, drawDataErrors, MENU_LABELS, HIGHLIGHT_COLOR, GAME_TITLE, MIN_ERROR_FONT,
-  menuHint, startMenuBoxes, levelCompleteMenuBoxes, optionAt, coverFit,
+  menuHint, startMenuBoxes, levelCompleteMenuBoxes, optionAt, coverFit, BUTTON_BORDER_COLOR,
 } from '../../src/presentation/screens.js';
+import { OUTLINE_COLOR } from '../../src/presentation/hud.js';
 import { MenuOption } from '../../src/simulation/flow.js';
 import { createFakeContext } from '../helpers/fake-canvas.js';
 
@@ -85,6 +89,39 @@ describe('start screen (req 56)', () => {
     const hint = textCall(ctx, menuHint(BINDINGS));
     assert.ok(hint, 'the hint is drawn');
     assert.ok(hint.args[2] > textCall(ctx, 'Start').args[2], 'below Start');
+  });
+
+  test('the game\'s name has a dark outline, drawn under its fill at the same place, so it stands out from the background art', () => {
+    const ctx = drawn();
+    const outline = ctx.callsOf('strokeText').find((c) => c.args[0] === GAME_TITLE);
+    const fill = textCall(ctx, GAME_TITLE);
+    assert.ok(outline, 'the title is outlined');
+    assert.deepEqual(outline.args, fill.args);
+    assert.equal(outline.style.strokeStyle, OUTLINE_COLOR);
+    assert.equal(outline.style.font, fill.style.font);
+    assert.ok(ctx.calls.indexOf(outline) < ctx.calls.indexOf(fill), 'the outline is drawn first, so the fill sits on top');
+  });
+
+  test('the menu hint has a dark outline, drawn under its fill at the same place, so it stands out from the background art', () => {
+    const ctx = drawn();
+    const hint = menuHint(BINDINGS);
+    const outline = ctx.callsOf('strokeText').find((c) => c.args[0] === hint);
+    const fill = textCall(ctx, hint);
+    assert.ok(outline, 'the hint is outlined');
+    assert.deepEqual(outline.args, fill.args);
+    assert.equal(outline.style.strokeStyle, OUTLINE_COLOR);
+    assert.equal(outline.style.font, fill.style.font);
+    assert.ok(ctx.calls.indexOf(outline) < ctx.calls.indexOf(fill), 'the outline is drawn first, so the fill sits on top');
+  });
+
+  test('the Start button has a border around its box, drawn over the highlight', () => {
+    const ctx = drawn();
+    const [highlight] = highlights(ctx);
+    const borders = ctx.callsOf('strokeRect');
+    assert.equal(borders.length, 1, 'one border, for the one option');
+    assert.deepEqual(borders[0].args, highlight.args);
+    assert.equal(borders[0].style.strokeStyle, BUTTON_BORDER_COLOR);
+    assert.ok(ctx.calls.indexOf(borders[0]) > ctx.calls.indexOf(highlight), 'over the highlight');
   });
 
   test('the Start button\'s box, for clicks, is where its highlight is drawn', () => {
@@ -188,6 +225,14 @@ describe('level complete (req 58)', () => {
     const next = textCall(ctx, 'Next level');
     assert.ok(boxHolds(boxes[0].args, exit.args[1], exit.args[2]), 'behind Exit game');
     assert.ok(!boxHolds(boxes[0].args, next.args[1], next.args[2]), 'not behind Next level');
+  });
+
+  test('every option has a border around its box, selected or not', () => {
+    const ctx = drawn();
+    const boxes = levelCompleteMenuBoxes(createFakeContext(), MENU, VIEWPORT);
+    const borders = ctx.callsOf('strokeRect');
+    assert.deepEqual(borders.map((c) => c.args), boxes.map((b) => [b.x, b.y, b.width, b.height]));
+    for (const border of borders) assert.equal(border.style.strokeStyle, BUTTON_BORDER_COLOR);
   });
 
   test('on the last level, only Exit game is offered', () => {

@@ -2,7 +2,7 @@
 // panel, "Thanks for playing", and the data error screen.
 
 import { MenuOption } from '../simulation/flow.js';
-import { hudFontSize } from './hud.js';
+import { hudFontSize, outlinedText } from './hud.js';
 import { confirmKeyName, confirmButtonName } from './binding-names.js';
 
 export const GAME_TITLE = 'Great Monkey War';
@@ -16,6 +16,8 @@ export const MENU_LABELS = Object.freeze({
 
 /** The box behind the selected menu option. */
 export const HIGHLIGHT_COLOR = '#ffd23f';
+/** The border around every menu option's box. */
+export const BUTTON_BORDER_COLOR = '#000000';
 const BACKGROUND_COLOR = '#14213d';
 const PANEL_COLOR = '#000000';
 const PANEL_ALPHA = 0.7;
@@ -37,6 +39,14 @@ function centredText(ctx, text, x, y, size, color = TEXT_COLOR) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = color;
   ctx.fillText(text, x, y);
+}
+
+/** Draws `text` centred on (x, y), at `size` pixels, in white over a dark outline (outlinedText). */
+function centredOutlinedText(ctx, text, x, y, size) {
+  ctx.font = `bold ${size}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  outlinedText(ctx, text, x, y, size);
 }
 
 /** The menu hint: how to choose an option, e.g. "Press Enter (A on a gamepad) or click an option". */
@@ -62,7 +72,10 @@ function menuBoxes(ctx, menu, { x, top, size }) {
   return boxes;
 }
 
-/** Draws a menu's options in their boxes (menuBoxes); the selected one has a highlight behind it. */
+/**
+ * Draws a menu's options in their boxes (menuBoxes), each with a border; the
+ * selected one has a highlight behind it.
+ */
 function drawMenu(ctx, menu, place) {
   menuBoxes(ctx, menu, place).forEach((box, i) => {
     const selected = i === menu.selected;
@@ -70,6 +83,9 @@ function drawMenu(ctx, menu, place) {
       ctx.fillStyle = HIGHLIGHT_COLOR;
       ctx.fillRect(box.x, box.y, box.width, box.height);
     }
+    ctx.lineWidth = Math.max(2, place.size / 8);
+    ctx.strokeStyle = BUTTON_BORDER_COLOR;
+    ctx.strokeRect(box.x, box.y, box.width, box.height);
     centredText(ctx, MENU_LABELS[menu.options[i]], box.x + box.width / 2, box.y + box.height / 2, place.size,
       selected ? SELECTED_TEXT_COLOR : TEXT_COLOR);
   });
@@ -106,7 +122,8 @@ export function coverFit(image, viewport) {
 /**
  * The start screen (req 56): the background image if there is one (a loaded
  * { image, width, height }, covering the canvas), the game's name, its menu
- * (Start, highlighted), and the menu hint.
+ * (Start, highlighted), and the menu hint. The name and the hint are outlined
+ * so they read over the background art.
  */
 export function drawStartScreen(ctx, menu, viewport, bindings, background) {
   const size = hudFontSize(viewport.height);
@@ -116,9 +133,9 @@ export function drawStartScreen(ctx, menu, viewport, bindings, background) {
     const fit = coverFit(background, viewport);
     ctx.drawImage(background.image, fit.left, fit.top, fit.width, fit.height);
   }
-  centredText(ctx, GAME_TITLE, viewport.width / 2, viewport.height * 0.35, size * 2.5);
+  centredOutlinedText(ctx, GAME_TITLE, viewport.width / 2, viewport.height * 0.35, size * 2.5);
   drawMenu(ctx, menu, startMenuPlace(viewport));
-  centredText(ctx, menuHint(bindings), viewport.width / 2, viewport.height * 0.85, size * 0.8);
+  centredOutlinedText(ctx, menuHint(bindings), viewport.width / 2, viewport.height * 0.85, size * 0.8);
   ctx.restore();
 }
 
