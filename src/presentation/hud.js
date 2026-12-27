@@ -20,13 +20,17 @@ export function hudFontSize(viewportHeight) {
   return Math.max(MIN_HUD_FONT, Math.round(viewportHeight * HUD_FONT_SHARE));
 }
 
+/** The dark outline drawn around light text so it reads over any background. */
+export const OUTLINE_COLOR = '#000000';
+
 /**
  * Draws `text` with its top-left at (x, y) in white over a dark outline, so it
  * reads over any background. The font and alignment must already be set.
  */
 export function outlinedText(ctx, text, x, y, size) {
   ctx.lineWidth = Math.max(2, size / 6);
-  ctx.strokeStyle = '#000000';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = OUTLINE_COLOR;
   ctx.strokeText(text, x, y);
   ctx.fillStyle = '#ffffff';
   ctx.fillText(text, x, y);
